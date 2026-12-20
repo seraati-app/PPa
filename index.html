@@ -2843,7 +2843,8 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
       if(res && res.error){ if(cb) cb(res.error); return; }
       var d = res && res.data;
       if(!d || !d.ok){ if(cb) cb(d || {}); return; }
-      var arr = (d.messages || []).filter(function(m){ return !(m.demo && m.mine); });  /* رسايل التجربة من الحساب التجريبي ماتت عرضش */
+      var HIDE = {'18c94486-24b8-496e-af95-839cdfa1ff90': 1};  /* رسالة حساب التجربة (كريم) */
+      var arr = (d.messages || []).filter(function(m){ return !(m.demo && m.mine) && !HIDE[m.id]; });
       var k = keyOf(arr);
       if(k !== msgKey){
         msgKey = k;
