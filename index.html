@@ -2843,7 +2843,7 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
       if(res && res.error){ if(cb) cb(res.error); return; }
       var d = res && res.data;
       if(!d || !d.ok){ if(cb) cb(d || {}); return; }
-      var arr = d.messages || [];
+      var arr = (d.messages || []).filter(function(m){ return !(m.demo && m.mine); });  /* رسايل التجربة من الحساب التجريبي ماتت عرضش */
       var k = keyOf(arr);
       if(k !== msgKey){
         msgKey = k;
