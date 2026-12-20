@@ -610,7 +610,6 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
   .gc-bub{max-width:76%;background:#101d33;border:1px solid #1f2d49;border-radius:14px 14px 14px 4px;padding:7px 10px 6px;display:flex;flex-direction:column;gap:3px}
   .gc-bub.mine{background:linear-gradient(135deg,#0f3b32,#12503f);border-color:#1f6f57;border-radius:14px 14px 4px 14px;margin-inline-start:auto}
   .gc-nm{font-size:11.5px;font-weight:800;color:#7ee0bf}
-  .gc-demo{font-size:9px;color:#9fb2d4;font-style:normal;font-weight:700;background:#16213c;border-radius:6px;padding:1px 4px;margin-inline-start:4px}
   .gc-tx{font-size:13.5px;color:#eaf2ff;line-height:1.55;word-break:break-word;white-space:pre-wrap}
   .gc-tm{font-size:9.5px;color:#7d90b0;align-self:flex-end}
   .gc-inbar{display:flex;gap:8px;align-items:center;margin-top:10px}
@@ -2785,7 +2784,7 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
     return '<div class="gc-row' + (mine ? ' mine' : '') + '">'
       + (mine ? '' : ava(m.name))
       + '<div class="gc-bub' + (mine ? ' mine' : '') + '">'
-      + (mine ? '' : '<span class="gc-nm">' + esc2(m.name) + (m.demo ? '<i class="gc-demo">تجريبي</i>' : '') + '</span>')
+      + (mine ? '' : '<span class="gc-nm">' + esc2(m.name) + '</span>')
       + '<span class="gc-tx">' + esc2(m.body) + '</span>'
       + '<span class="gc-tm">' + timeLabel(m.at) + '</span>'
       + '</div></div>';
