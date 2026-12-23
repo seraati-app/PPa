@@ -789,6 +789,12 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
       </div>
     </header>
 
+    <a class="dl-btn" id="dl-btn" href="https://seraati-app.github.io/PPa/apk/seraati-1.2.apk" download="seraati-1.2.apk" rel="noopener">
+      <span class="dl-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17"><path fill="#fff" d="M11 3.5a1 1 0 0 1 2 0v8.1l2.6-2.6a1 1 0 0 1 1.4 1.4l-4.3 4.3a1 1 0 0 1-1.4 0L7 10.4a1 1 0 0 1 1.4-1.4l2.6 2.6V3.5Z"/><path fill="#fff" d="M4.5 16.2a1 1 0 0 1 1 1v1.3h13v-1.3a1 1 0 1 1 2 0v1.6a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7v-1.6a1 1 0 0 1 1-1Z"/></svg></span>
+      <span class="dl-t"><b>نزّل التطبيق</b><span>أندرويد · آخر نسخة 1.2</span></span>
+      <span class="dl-go">تحميل ›</span>
+    </a>
+
     <div class="monthbar">
       <button class="mb-arrow" onclick="shiftWeek(1)" aria-label="الأسبوع اللي قبله">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1078,7 +1084,7 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
         <div class="hint">خد نسخة من كل بياناتك — الوجبات، الوزن، المياه، الأهداف — قبل ما تمسح التطبيق أو تغيّر التليفون.</div>
         <button class="btn" type="button" onclick="backupCopy()">انسخ بياناتي</button>
         <div class="wbtns" style="margin-top:10px">
-          <button type="button" onclick="backupExport()">نزّل ملف</button>
+          <button type="button" id="bk-dl" onclick="backupExport()">نزّل ملف</button>
           <button type="button" onclick="bkOpen()">استرجع</button>
         </div>
         <input id="bk-file" type="file" accept="application/json,.json,text/plain" style="display:none" onchange="backupImport(this)">
@@ -2240,6 +2246,24 @@ function bkToast(txt){
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(show, 900); });
     else setTimeout(show, 900);
   }
+})();
+
+/* جوه تطبيق أندرويد (WebView) التنزيل مش شغال — نخفي زرار «نزّل ملف» ونسيبه في المتصفح */
+(function(){
+  try{
+    if(/;\s*wv\)/.test(navigator.userAgent)){
+      var b=document.getElementById('bk-dl');
+      if(b) b.style.display='none';
+    }
+  }catch(e){}
+})();
+
+/* زرار التحميل: يتشال لو التطبيق متثبت ومفتوح كتطبيق */
+(function(){
+  try{
+    var st = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone===true;
+    if(st){ var el=document.getElementById('dl-btn'); if(el) el.style.display='none'; }
+  }catch(e){}
 })();
 
 /* ================= v4 (b): الشاشات والرندر ================= */
@@ -3591,6 +3615,14 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
   }
   /* ===== توست النسخة الاحتياطية ===== */
   .bk-toast{position:fixed;inset-inline:10px;top:12px;z-index:200;background:linear-gradient(160deg,#123a63,#0d2242);border:1px solid rgba(96,165,250,.42);color:#eaf2ff;border-radius:14px;padding:12px 14px;font-size:12.5px;line-height:1.6;text-align:center;box-shadow:0 12px 30px rgba(2,8,24,.55);transition:opacity .4s ease}
+  /* ===== زرار تحميل التطبيق ===== */
+  .dl-btn{display:flex;align-items:center;gap:10px;margin:12px 10px 0;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,#2563eb,#38bdf8);color:#fff;text-decoration:none;box-shadow:0 12px 26px rgba(37,99,235,.34);border:1px solid rgba(255,255,255,.18)}
+  .dl-btn:active{transform:translateY(1px)}
+  .dl-ic{display:flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 auto;border-radius:50%;background:rgba(255,255,255,.18)}
+  .dl-t{display:flex;flex-direction:column;line-height:1.3}
+  .dl-t b{font-size:14.5px;font-weight:800}
+  .dl-t span{font-size:10.5px;opacity:.92;margin-top:2px}
+  .dl-go{margin-inline-start:auto;font-size:11.5px;font-weight:700;opacity:.95;white-space:nowrap}
 </style>
 <script id="compare-script">
 (function(){
