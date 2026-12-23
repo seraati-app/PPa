@@ -1074,6 +1074,15 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
       </div>
 
       <div class="card">
+        <h2>نسخة احتياطية</h2>
+        <div class="hint">نزّل ملف فيه كل بياناتك — الوجبات، الوزن، المياه، الأهداف — قبل ما تمسح التطبيق أو تغيّر التليفون.</div>
+        <button class="btn" type="button" onclick="backupExport()">نزّل نسخة احتياطية</button>
+        <button class="goalsbtn" style="margin-top:10px" type="button" onclick="backupPick()">استرجع من ملف</button>
+        <input id="bk-file" type="file" accept="application/json,.json,text/plain" style="display:none" onchange="backupImport(this)">
+        <div class="hint" id="bk-msg"></div>
+      </div>
+
+      <div class="card">
         <h2>مفتاح جوجل (للـ AI)</h2>
         <label>الصق المفتاح هنا مرة واحدة — بيتحفظ على تليفونك بس</label>
         <input id="ai-key" placeholder="AIza..." autocomplete="off">
@@ -2065,6 +2074,96 @@ function openWeight(){
   setTimeout(function(){ var el=document.getElementById('w-in'); if(el){ try{ el.focus(); }catch(e){} } },150);
 }
 wRender();
+
+/* ---------- نسخة احتياطية ---------- */
+function bkSkip(k){ return !k || k.indexOf('__')===0 || k.indexOf('sb-')===0; }
+function bkMsg(txt, err){
+  var el=document.getElementById('bk-msg'); if(!el) return;
+  el.style.color = err ? '#fca5a5' : '#93c5fd';
+  el.textContent = txt;
+}
+function backupExport(){
+  var out={}, n=0, i, k, b;
+  try{
+    for(i=0;i<localStorage.length;i++){
+      k=localStorage.key(i);
+      b=bareKeyName(k);
+      if(bkSkip(b)) continue;
+      var v=null; try{ v=localStorage.getItem(b); }catch(e){ v=null; }
+      if(v===null) continue;
+      out[b]=v; n++;
+    }
+  }catch(e){}
+  if(!n){ bkMsg('مفيش بيانات تتصدّر لسه', true); return; }
+  var payload={app:'seraati', v:1, at:new Date().toISOString(), keys:out};
+  try{
+    var blob=new Blob([JSON.stringify(payload)], {type:'application/json'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url; a.download='seraati-backup-'+fday()+'.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} if(a.parentNode) a.parentNode.removeChild(a); },2000);
+    bkMsg('نزّلنا نسخة فيها '+n+' حاجة ✅ اسمها seraati-backup-'+fday()+'.json');
+  }catch(e){
+    bkMsg('المتصفح مش قادر ينزّل الملف — جرّب من كروم', true);
+  }
+}
+function backupPick(){ var el=document.getElementById('bk-file'); if(el) el.click(); }
+function backupImport(inp){
+  var f=inp && inp.files && inp.files[0]; if(!f) return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var d=null;
+    try{ d=JSON.parse(String(rd.result)); }catch(e){ d=null; }
+    if(!d || !d.keys || typeof d.keys!=='object'){
+      bkMsg('الملف ده مش نسخة احتياطية من سعراتي', true);
+      inp.value='';
+      return;
+    }
+    var keys=d.keys, total=0, k;
+    for(k in keys){ if(keys.hasOwnProperty(k)) total++; }
+    if(!total){ bkMsg('الملف فاضي مفيش فيه بيانات', true); inp.value=''; return; }
+    var when='';
+    try{ if(d.at){ var dt=new Date(d.at); when=' (اتعملت '+dt.getDate()+'/'+(dt.getMonth()+1)+'/'+dt.getFullYear()+')'; } }catch(e){}
+    if(!confirm('هيتم استرجاع '+total+' حاجة من النسخة الاحتياطية'+when+'.\nالبيانات الحالية هتتغيّر باللي في الملف. نكمل؟')){
+      inp.value='';
+      bkMsg('اتلغى الاسترجاع — مفيش حاجة اتغيّرت');
+      return;
+    }
+    var ok=0, bad=0;
+    for(k in keys){
+      if(!keys.hasOwnProperty(k)) continue;
+      if(bkSkip(k)){ bad++; continue; }
+      try{ localStorage.setItem(k, String(keys[k])); ok++; }catch(e){ bad++; }
+    }
+    if(!ok){ bkMsg('مقدرتش أسترجع أي حاجة من الملف', true); inp.value=''; return; }
+    bkMsg('تم استرجاع '+ok+' حاجة ✅ الصفحة هتتحدّث لوحدها');
+    inp.value='';
+    try{ sessionStorage.setItem('bk_done', String(ok)); }catch(e){}
+    setTimeout(function(){ try{ location.reload(); }catch(e){} }, 1200);
+  };
+  rd.onerror=function(){ bkMsg('مش قادر أقرا الملف', true); inp.value=''; };
+  rd.readAsText(f);
+}
+
+function bkToast(txt){
+  var d=document.createElement('div');
+  d.className='bk-toast';
+  d.textContent=txt;
+  document.body.appendChild(d);
+  setTimeout(function(){ d.style.opacity='0'; }, 3400);
+  setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 4000);
+}
+(function(){
+  var done='';
+  try{ done=sessionStorage.getItem('bk_done')||''; sessionStorage.removeItem('bk_done'); }catch(e){}
+  if(done){
+    var show=function(){ bkToast('تم استرجاع بياناتك ✅ ('+done+' حاجة)'); };
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(show, 900); });
+    else setTimeout(show, 900);
+  }
+})();
 
 /* ================= v4 (b): الشاشات والرندر ================= */
 var SCREENS=['home','food','steps','ex','group','settings','weight'];
@@ -3413,6 +3512,8 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
     background-size:cover,auto;
     background-attachment:fixed,fixed;
   }
+  /* ===== توست النسخة الاحتياطية ===== */
+  .bk-toast{position:fixed;inset-inline:10px;top:12px;z-index:200;background:linear-gradient(160deg,#123a63,#0d2242);border:1px solid rgba(96,165,250,.42);color:#eaf2ff;border-radius:14px;padding:12px 14px;font-size:12.5px;line-height:1.6;text-align:center;box-shadow:0 12px 30px rgba(2,8,24,.55);transition:opacity .4s ease}
 </style>
 <script id="compare-script">
 (function(){
