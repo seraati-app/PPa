@@ -1075,9 +1075,12 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
 
       <div class="card">
         <h2>نسخة احتياطية</h2>
-        <div class="hint">نزّل ملف فيه كل بياناتك — الوجبات، الوزن، المياه، الأهداف — قبل ما تمسح التطبيق أو تغيّر التليفون.</div>
-        <button class="btn" type="button" onclick="backupExport()">نزّل نسخة احتياطية</button>
-        <button class="goalsbtn" style="margin-top:10px" type="button" onclick="backupPick()">استرجع من ملف</button>
+        <div class="hint">خد نسخة من كل بياناتك — الوجبات، الوزن، المياه، الأهداف — قبل ما تمسح التطبيق أو تغيّر التليفون.</div>
+        <button class="btn" type="button" onclick="backupCopy()">انسخ بياناتي</button>
+        <div class="wbtns" style="margin-top:10px">
+          <button type="button" onclick="backupExport()">نزّل ملف</button>
+          <button type="button" onclick="bkOpen()">استرجع</button>
+        </div>
         <input id="bk-file" type="file" accept="application/json,.json,text/plain" style="display:none" onchange="backupImport(this)">
         <div class="hint" id="bk-msg"></div>
       </div>
@@ -1162,6 +1165,20 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
       <button class="ok" onclick="closeProfile(); goTab('settings')">الإعدادات</button>
       <button class="no" onclick="closeProfile()">قفل</button>
     </div>
+  </div>
+</div>
+
+<div class="sheet" id="bk-sheet">
+  <div class="sheetin">
+    <div class="sheethd">
+      <b>استرجاع البيانات</b>
+      <button class="sheetx" type="button" onclick="bkClose()" aria-label="قفل">✕</button>
+    </div>
+    <div class="hint" style="margin-top:0">الصق الكود اللي نسخته من النسخة القديمة في الخانة، أو اختار ملف النسخة الاحتياطية.</div>
+    <textarea id="bk-text" placeholder="الصق الكود هنا…" style="min-height:150px;margin-top:8px;font-size:12px;direction:ltr;text-align:left"></textarea>
+    <button class="upd-ok" type="button" onclick="bkFromText()">استرجع من الكود</button>
+    <button class="goalsbtn" style="margin-top:10px" type="button" onclick="backupPick()">أو اختار ملف</button>
+    <div class="hint" id="bk-msg2"></div>
   </div>
 </div>
 
@@ -2077,12 +2094,12 @@ wRender();
 
 /* ---------- نسخة احتياطية ---------- */
 function bkSkip(k){ return !k || k.indexOf('__')===0 || k.indexOf('sb-')===0; }
-function bkMsg(txt, err){
-  var el=document.getElementById('bk-msg'); if(!el) return;
+function bkMsg(txt, err, id){
+  var el=document.getElementById(id||'bk-msg'); if(!el) return;
   el.style.color = err ? '#fca5a5' : '#93c5fd';
   el.textContent = txt;
 }
-function backupExport(){
+function bkCollect(){
   var out={}, n=0, i, k, b;
   try{
     for(i=0;i<localStorage.length;i++){
@@ -2094,20 +2111,81 @@ function backupExport(){
       out[b]=v; n++;
     }
   }catch(e){}
-  if(!n){ bkMsg('مفيش بيانات تتصدّر لسه', true); return; }
-  var payload={app:'seraati', v:1, at:new Date().toISOString(), keys:out};
+  if(!n) return null;
+  return {n:n, payload:{app:'seraati', v:1, at:new Date().toISOString(), keys:out}};
+}
+/* نسخ على الكليبورد — الطريقة اللي بتشتغل حتى في النسخة القديمة */
+function backupCopy(){
+  var r=bkCollect();
+  if(!r){ bkMsg('مفيش بيانات تتصدّر لسه', true); return; }
+  var txt=JSON.stringify(r.payload);
+  function manual(){
+    bkShowText(txt);
+    bkMsg('انسخ الكود اللي ظهر واحفظه — ده كل بياناتك', false);
+  }
   try{
-    var blob=new Blob([JSON.stringify(payload)], {type:'application/json'});
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){
+        bkMsg('اتنسخت بياناتك على الكليبورد ✅ ('+r.n+' حاجة) — الصقها في النسخة الجديدة', false);
+      }, manual);
+      return;
+    }
+  }catch(e){}
+  manual();
+}
+function bkShowText(txt){
+  var box=document.getElementById('bk-show');
+  if(!box){
+    var w=document.createElement('div');
+    w.innerHTML='<div class="mask" id="bk-show"><div class="modal"><h3>بياناتك جاهزة</h3><p>انسخ الكود ده كله واحفظه، وبعدين الصقه في النسخة الجديدة.</p><textarea id="bk-show-t" style="min-height:150px;font-size:11.5px;direction:ltr;text-align:left"></textarea><div class="mbtns"><button class="ok" type="button" onclick="bkHideText()">تم</button></div></div></div>';
+    box=w.firstChild;
+    document.body.appendChild(box);
+  }
+  var ta=document.getElementById('bk-show-t');
+  if(ta){ ta.value=txt; setTimeout(function(){ try{ ta.focus(); ta.select(); }catch(e){} }, 120); }
+  box.classList.add('show');
+}
+function bkHideText(){ var b=document.getElementById('bk-show'); if(b) b.classList.remove('show'); }
+/* تنزيل ملف */
+function backupExport(){
+  var r=bkCollect();
+  if(!r){ bkMsg('مفيش بيانات تتصدّر لسه', true); return; }
+  try{
+    var blob=new Blob([JSON.stringify(r.payload)], {type:'application/json'});
     var url=URL.createObjectURL(blob);
     var a=document.createElement('a');
     a.href=url; a.download='seraati-backup-'+fday()+'.json';
     document.body.appendChild(a);
     a.click();
     setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} if(a.parentNode) a.parentNode.removeChild(a); },2000);
-    bkMsg('نزّلنا نسخة فيها '+n+' حاجة ✅ اسمها seraati-backup-'+fday()+'.json');
+    bkMsg('نزّلنا نسخة فيها '+r.n+' حاجة ✅ اسمها seraati-backup-'+fday()+'.json');
   }catch(e){
-    bkMsg('المتصفح مش قادر ينزّل الملف — جرّب من كروم', true);
+    bkMsg('التنزيل مش شغال هنا — استخدم «انسخ بياناتي»', true);
   }
+}
+/* استرجاع */
+function bkOpen(){
+  var sh=document.getElementById('bk-sheet'); if(!sh) return;
+  var ta=document.getElementById('bk-text');
+  if(ta) ta.value='';
+  bkMsg('', false, 'bk-msg2');
+  sh.classList.add('show');
+  try{
+    if(navigator.clipboard && navigator.clipboard.readText){
+      navigator.clipboard.readText().then(function(t){
+        if(t && ta && !ta.value && t.indexOf('seraati')>-1){ ta.value=t; bkMsg('لقيت نسخة على الكليبورد — دوس استرجع', false, 'bk-msg2'); }
+      }).catch(function(){});
+    }
+  }catch(e){}
+}
+function bkClose(){ var sh=document.getElementById('bk-sheet'); if(sh) sh.classList.remove('show'); }
+function bkFromText(){
+  var ta=document.getElementById('bk-text');
+  var txt=ta?String(ta.value||'').trim():'';
+  if(!txt){ bkMsg('الصق الكود الأول', true, 'bk-msg2'); return; }
+  var d=null;
+  try{ d=JSON.parse(txt); }catch(e){ d=null; }
+  if(!bkApply(d)) bkMsg('الكود ده مش نسخة احتياطية من سعراتي', true, 'bk-msg2');
 }
 function backupPick(){ var el=document.getElementById('bk-file'); if(el) el.click(); }
 function backupImport(inp){
@@ -2116,35 +2194,34 @@ function backupImport(inp){
   rd.onload=function(){
     var d=null;
     try{ d=JSON.parse(String(rd.result)); }catch(e){ d=null; }
-    if(!d || !d.keys || typeof d.keys!=='object'){
-      bkMsg('الملف ده مش نسخة احتياطية من سعراتي', true);
-      inp.value='';
-      return;
-    }
-    var keys=d.keys, total=0, k;
-    for(k in keys){ if(keys.hasOwnProperty(k)) total++; }
-    if(!total){ bkMsg('الملف فاضي مفيش فيه بيانات', true); inp.value=''; return; }
-    var when='';
-    try{ if(d.at){ var dt=new Date(d.at); when=' (اتعملت '+dt.getDate()+'/'+(dt.getMonth()+1)+'/'+dt.getFullYear()+')'; } }catch(e){}
-    if(!confirm('هيتم استرجاع '+total+' حاجة من النسخة الاحتياطية'+when+'.\nالبيانات الحالية هتتغيّر باللي في الملف. نكمل؟')){
-      inp.value='';
-      bkMsg('اتلغى الاسترجاع — مفيش حاجة اتغيّرت');
-      return;
-    }
-    var ok=0, bad=0;
-    for(k in keys){
-      if(!keys.hasOwnProperty(k)) continue;
-      if(bkSkip(k)){ bad++; continue; }
-      try{ localStorage.setItem(k, String(keys[k])); ok++; }catch(e){ bad++; }
-    }
-    if(!ok){ bkMsg('مقدرتش أسترجع أي حاجة من الملف', true); inp.value=''; return; }
-    bkMsg('تم استرجاع '+ok+' حاجة ✅ الصفحة هتتحدّث لوحدها');
+    if(!bkApply(d)) bkMsg('الملف ده مش نسخة احتياطية من سعراتي', true);
     inp.value='';
-    try{ sessionStorage.setItem('bk_done', String(ok)); }catch(e){}
-    setTimeout(function(){ try{ location.reload(); }catch(e){} }, 1200);
   };
   rd.onerror=function(){ bkMsg('مش قادر أقرا الملف', true); inp.value=''; };
   rd.readAsText(f);
+}
+function bkApply(d){
+  if(!d || !d.keys || typeof d.keys!=='object') return false;
+  var keys=d.keys, total=0, k;
+  for(k in keys){ if(keys.hasOwnProperty(k)) total++; }
+  if(!total){ bkMsg('النسخة فاضية مفيش فيها بيانات', true); return true; }
+  var when='';
+  try{ if(d.at){ var dt=new Date(d.at); when=' (اتعملت '+dt.getDate()+'/'+(dt.getMonth()+1)+'/'+dt.getFullYear()+')'; } }catch(e){}
+  if(!confirm('هيتم استرجاع '+total+' حاجة من النسخة الاحتياطية'+when+'.\nالبيانات الحالية هتتغيّر باللي في النسخة. نكمل؟')){
+    bkMsg('اتلغى الاسترجاع — مفيش حاجة اتغيّرت');
+    return true;
+  }
+  var ok=0, bad=0;
+  for(k in keys){
+    if(!keys.hasOwnProperty(k)) continue;
+    if(bkSkip(k)){ bad++; continue; }
+    try{ localStorage.setItem(k, String(keys[k])); ok++; }catch(e){ bad++; }
+  }
+  if(!ok){ bkMsg('مقدرتش أسترجع أي حاجة من النسخة', true); return true; }
+  bkMsg('تم استرجاع '+ok+' حاجة ✅ الصفحة هتتحدّث لوحدها');
+  try{ sessionStorage.setItem('bk_done', String(ok)); }catch(e){}
+  setTimeout(function(){ try{ location.reload(); }catch(e){} }, 1200);
+  return true;
 }
 
 function bkToast(txt){
