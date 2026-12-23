@@ -2258,11 +2258,19 @@ function bkToast(txt){
   }catch(e){}
 })();
 
-/* زرار التحميل: يتشال لو التطبيق متثبت ومفتوح كتطبيق */
+/* زرار التحميل: يختفي جوه التطبيق (WebView) أو لو التطبيق متثبت، وبعد أول تحميل */
 (function(){
   try{
+    var el=document.getElementById('dl-btn'); if(!el) return;
     var st = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone===true;
-    if(st){ var el=document.getElementById('dl-btn'); if(el) el.style.display='none'; }
+    var wv = /;\s*wv\)/.test(navigator.userAgent);
+    var done = false;
+    try{ done = localStorage.getItem('dl_done')==='1'; }catch(e){}
+    if(st || wv || done){ el.style.display='none'; return; }
+    el.addEventListener('click', function(){
+      try{ localStorage.setItem('dl_done','1'); }catch(e){}
+      el.style.display='none';
+    });
   }catch(e){}
 })();
 
