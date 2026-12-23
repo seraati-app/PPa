@@ -654,6 +654,20 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
   .hw-delta b.up{color:#fb923c}
   .hw-delta b.down{color:#60a5fa}
   .hw-delta b.same{color:#93a4c4}
+  /* ===== إشعار التحديث ===== */
+  .upd-in{height:auto;max-height:84vh;border-radius:22px 22px 0 0;padding:16px 16px 18px}
+  .upd-hd{display:flex;align-items:center;gap:8px}
+  .upd-hd b{font-size:16px;color:#eaf2ff;font-weight:800}
+  .upd-ic{display:flex;align-items:center}
+  .upd-v{margin-inline-start:auto;font-size:11px;color:#7d8cab;direction:ltr}
+  .upd-sub{font-size:12px;color:#9fb3d1;margin:7px 0 13px;line-height:1.6}
+  .upd-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .upd-list li{position:relative;padding-inline-start:20px;font-size:13px;line-height:1.75;color:#dbe7f8}
+  .upd-list li:before{content:"";position:absolute;inset-inline-start:4px;top:9px;width:7px;height:7px;border-radius:50%;background:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.16)}
+  .upd-ok{width:100%;margin-top:18px;padding:13px;border:0;border-radius:14px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;font-weight:800;font-size:15px;font-family:inherit;box-shadow:0 8px 22px rgba(59,130,246,.32)}
+  .upd-bar{position:fixed;inset-inline:10px;bottom:92px;z-index:60;display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:16px;background:linear-gradient(165deg,#16294a,#0d1a33);border:1px solid rgba(96,165,250,.34);box-shadow:0 12px 30px rgba(2,8,24,.55);font-size:12.5px;color:#dbe7f8}
+  .upd-bar span{line-height:1.5}
+  .upd-bar button{margin-inline-start:auto;border:0;border-radius:11px;padding:8px 14px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;font-weight:700;font-family:inherit;font-size:12.5px}
 </style>
 
 <style>
@@ -2411,10 +2425,85 @@ try{
 }catch(e){}
 
 </script>
-<script>
-if ('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
-  window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
-}
+<script id="update-js">
+(function(){
+  var T0 = Date.now();
+  var SEEN = 'upd_seen';
+
+  function seenVer(){ try{ return localStorage.getItem(SEEN)||''; }catch(e){ return ''; } }
+  function markVer(v){ try{ localStorage.setItem(SEEN, String(v||'')); }catch(e){} }
+  function esc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  /* ---------- كارت «التطبيق اتحدث» ---------- */
+  function build(d){
+    if(document.getElementById('upd-sheet')) return;
+    var items = d.items.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('');
+    var wrap = document.createElement('div');
+    wrap.innerHTML =
+      '<div class="sheet" id="upd-sheet"><div class="sheetin upd-in">'+
+        '<div class="upd-hd">'+
+          '<span class="upd-ic"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="#60a5fa" d="M12 2.4a9.6 9.6 0 1 0 0 19.2 9.6 9.6 0 0 0 0-19.2Zm1 4.3v5.4l3.7 2.2-1 1.6-4.7-2.8V6.7h2Z"/></svg></span>'+
+          '<b>التطبيق اتحدث</b>'+
+          '<span class="upd-v">'+esc(d.version)+'</span>'+
+        '</div>'+
+        '<div class="upd-sub">'+esc(d.title||'دي آخر حاجة اتضافت في سعراتي')+'</div>'+
+        '<ul class="upd-list">'+items+'</ul>'+
+        '<button class="upd-ok" type="button">تمام، شوفتها</button>'+
+      '</div></div>';
+    var sheet = wrap.firstChild;
+    document.body.appendChild(sheet);
+    var ok = sheet.querySelector('.upd-ok');
+    function close(){
+      markVer(d.version);
+      sheet.classList.remove('show');
+      setTimeout(function(){ if(sheet.parentNode) sheet.parentNode.removeChild(sheet); }, 260);
+    }
+    if(ok) ok.onclick = close;
+    sheet.onclick = function(e){ if(e.target === sheet) close(); };
+    setTimeout(function(){ sheet.classList.add('show'); }, 320);
+  }
+
+  function checkUpdates(){
+    try{
+      fetch('updates.json?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(d){
+          if(!d || !d.version || !d.items || !d.items.length) return;
+          if(seenVer() === String(d.version)) return;
+          build(d);
+        })
+        .catch(function(){});
+    }catch(e){}
+  }
+  if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', function(){ setTimeout(checkUpdates, 900); }); }
+  else { setTimeout(checkUpdates, 900); }
+
+  /* ---------- شريط «في نسخة جديدة — تحديث» ---------- */
+  window.__updShowBar = function(){
+    if(document.getElementById('upd-bar')) return;
+    var b = document.createElement('div');
+    b.id = 'upd-bar';
+    b.className = 'upd-bar';
+    b.innerHTML = '<span>في نسخة جديدة — تحديث</span><button type="button">حدّث</button>';
+    b.querySelector('button').onclick = function(){ location.reload(); };
+    document.body.appendChild(b);
+  };
+
+  /* ---------- الـservice worker ---------- */
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').then(function(reg){
+        var hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener('controllerchange', function(){
+          /* نسخة جديدة مسكت الصفحة والتطبيق كان مفتوح من شوية — نعرض الشريط */
+          if(hadController && (Date.now() - T0) > 60000) window.__updShowBar();
+        });
+        try{ reg.update(); }catch(e){}
+        setInterval(function(){ try{ reg.update(); }catch(e){} }, 3600000);
+      }).catch(function(){});
+    });
+  }
+})();
 </script>
 <script>
 /* ---- كاميرا + AI ---- */

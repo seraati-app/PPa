@@ -1,9 +1,13 @@
-const CACHE = 'sr3ty-v5';
+const CACHE = 'sr3ty-v6';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {}));
+});
+
+self.addEventListener('message', e => {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', e => {
@@ -21,6 +25,21 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;
 
   const isDoc = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html');
+  const isUpd = url.pathname.endsWith('updates.json');
+
+  // ملف التحديثات لازم يتقرأ من الشبكة الأول عشان النسخة الجديدة تبان
+  if (isUpd) {
+    e.respondWith(
+      fetch(req)
+        .then(res => {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
 
   if (isDoc) {
     e.respondWith(
