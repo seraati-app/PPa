@@ -1,4 +1,4 @@
-const CACHE = 'sr3ty-v6';
+const CACHE = 'sr3ty-v7';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -30,7 +30,7 @@ self.addEventListener('fetch', e => {
   // ملف التحديثات لازم يتقرأ من الشبكة الأول عشان النسخة الجديدة تبان
   if (isUpd) {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then(res => {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
@@ -43,7 +43,7 @@ self.addEventListener('fetch', e => {
 
   if (isDoc) {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then(res => {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put('index.html', copy)).catch(() => {});
