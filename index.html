@@ -2463,13 +2463,29 @@ try{
     setTimeout(function(){ sheet.classList.add('show'); }, 320);
   }
 
+  /* هل التليفون ده كان مستخدم التطبيق قبل نظام التحديثات؟ */
+  function hasOldData(){
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var k = localStorage.key(i);
+        if(!k) continue;
+        var b = (window.__storeNS && window.__storeNS.bare) ? window.__storeNS.bare(k) : k;
+        if(/^(food_\d|water_\d|weights$|user_weight$|food_target$)/.test(b)) return true;
+      }
+    }catch(e){}
+    return false;
+  }
   function checkUpdates(){
     try{
       fetch('updates.json?t=' + Date.now(), {cache:'no-store'})
         .then(function(r){ return r.ok ? r.json() : null; })
         .then(function(d){
           if(!d || !d.version || !d.items || !d.items.length) return;
-          if(seenVer() === String(d.version)) return;
+          var v = String(d.version);
+          if(seenVer() === v) return;
+          /* أول فتح خالص: نسجل النسخة الحالية بهدوء ومش بنعرض حاجة للزائر الجديد.
+             لكن لو التليفون فيه بيانات قديمة، يبقى ده مستخدم قديم — يعرف إيه الجديد مرة واحدة. */
+          if(!seenVer() && !hasOldData()){ markVer(v); return; }
           build(d);
         })
         .catch(function(){});
