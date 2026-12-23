@@ -1,4 +1,4 @@
-const CACHE = 'sr3ty-v3';
+const CACHE = 'sr3ty-v4';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-512.png'];
 
 self.addEventListener('install', e => {

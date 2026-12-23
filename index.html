@@ -3001,5 +3001,343 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
 })();
 
 </script>
+<!-- ================= المقارنة بين صنفين ================= -->
+<style id="compare-style">
+#tab-compare{padding-bottom:96px}
+.cmp-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 14px 2px}
+.cmp-top b{font-size:18px;font-weight:800;color:#fff}
+.cmp-tools{display:flex;gap:6px}
+.cmp-tools button{background:rgba(12,24,44,.9);border:1px solid rgba(96,165,250,.25);color:#cfe3ff;font-family:inherit;font-size:11px;font-weight:700;padding:6px 11px;border-radius:10px}
+.cmp-sub{font-size:11.5px;color:#8ea6c8;padding:0 14px 10px;line-height:1.6}
+.cmp-slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
+.cmp-card{position:relative;background:linear-gradient(170deg,rgba(14,26,51,.96),rgba(9,17,34,.96));border:1px solid rgba(96,165,250,.22);border-radius:16px;padding:24px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:236px}
+.cmp-card.empty{border-style:dashed;border-color:rgba(96,165,250,.34);justify-content:center;gap:8px;color:#8ea6c8;text-align:center;padding:16px 10px}
+.cmp-card.empty .cmp-plus{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:700;color:#7cc0ff;background:linear-gradient(160deg,rgba(59,130,246,.18),rgba(96,165,250,.08));border:1px solid rgba(96,165,250,.3)}
+.cmp-card.empty b{font-size:12.5px;color:#dbe8fb}
+.cmp-card.empty span{font-size:10px;color:#7c90ad;line-height:1.6}
+.cmp-tag{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#04101f;background:#4f9dff}
+.cmp-card.b .cmp-tag{background:#34d399}
+.cmp-x{position:absolute;top:6px;left:6px;width:21px;height:21px;border-radius:50%;border:1px solid rgba(96,165,250,.25);background:rgba(8,18,36,.9);color:#8ea6c8;font-size:11px;line-height:1;padding:0;font-family:inherit}
+.cmp-ava{position:relative;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(59,130,246,.16),rgba(96,165,250,.08));border:1px solid rgba(59,130,246,.32);overflow:hidden}
+.cmp-ava em{font-style:normal;font-size:27px;line-height:1}
+.cmp-ava img.can{width:42px;height:50px;object-fit:contain}
+.cmp-ava img.pic{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+.cmp-nm{font-size:11.5px;font-weight:700;color:#eaf2ff;text-align:center;line-height:1.35;min-height:31px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.cmp-p{font-size:9.5px;color:#8ea6c8;text-align:center;line-height:1.35;min-height:13px}
+.cmp-p i{font-style:normal;color:#fbbf24;font-weight:700}
+.cmp-modes{display:flex;gap:3px;background:rgba(8,18,36,.75);border:1px solid rgba(96,165,250,.18);border-radius:9px;padding:2px;width:100%}
+.cmp-modes button{flex:1;background:none;border:0;font-family:inherit;font-size:9.5px;font-weight:700;color:#8ea6c8;padding:4px 2px;border-radius:7px}
+.cmp-modes button.on{background:linear-gradient(140deg,#3b82f6,#60a5fa);color:#fff}
+.cmp-amt{display:flex;align-items:center;gap:4px;margin-top:1px}
+.cmp-amt .qb{width:24px;height:26px;border-radius:8px;border:1px solid rgba(96,165,250,.28);background:rgba(12,24,44,.9);color:#cfe3ff;font-size:14px;line-height:1;padding:0;font-family:inherit}
+.cmp-amt input{width:48px;height:26px;text-align:center;border-radius:8px;border:1px solid rgba(96,165,250,.28);background:rgba(6,14,30,.9);color:#fff;font-family:inherit;font-size:13px;font-weight:800;padding:0;-moz-appearance:textfield}
+.cmp-amt input::-webkit-outer-spin-button,.cmp-amt input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.cmp-unit{font-size:9px;color:#7c90ad;min-height:12px}
+.cmp-chips{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;min-height:18px}
+.cmp-chips button{background:rgba(12,24,44,.85);border:1px solid rgba(96,165,250,.2);color:#9db6d8;font-family:inherit;font-size:9px;padding:2px 6px;border-radius:6px}
+.cmp-chips button.on{border-color:#4f9dff;color:#dbeafe;background:rgba(59,130,246,.22)}
+.cmp-kcal{text-align:center;line-height:1;margin-top:1px}
+.cmp-kcal b{display:block;font-size:19px;font-weight:800;color:#fff}
+.cmp-card.a .cmp-kcal b{color:#8ec5ff}
+.cmp-card.b .cmp-kcal b{color:#7ff0cd}
+.cmp-kcal span{font-size:9px;color:#8ea6c8}
+.cmp-res{margin:12px 12px 0;background:linear-gradient(170deg,rgba(14,26,51,.92),rgba(9,17,34,.92));border:1px solid rgba(96,165,250,.2);border-radius:16px;padding:12px 12px 14px}
+.cmp-verdict{display:flex;align-items:center;gap:5px;font-size:12px;color:#dbe8fb;padding-bottom:9px;border-bottom:1px solid rgba(96,165,250,.12);flex-wrap:wrap}
+.cmp-verdict b{font-size:15px;font-weight:800;color:#fff}
+.cmp-verdict em{font-style:normal;font-size:11px;color:#8ea6c8}
+.cmp-row{padding:9px 0;border-bottom:1px solid rgba(96,165,250,.08)}
+.cmp-row:last-child{border-bottom:0;padding-bottom:2px}
+.cmp-rh{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;color:#cfe0ff;margin-bottom:5px}
+.cmp-rh em{font-style:normal;font-size:10px;font-weight:700;padding:1px 7px;border-radius:20px}
+.cmp-rh em.a{color:#bfdbfe;background:rgba(59,130,246,.18);border:1px solid rgba(59,130,246,.35)}
+.cmp-rh em.b{color:#a7f3d0;background:rgba(52,211,153,.15);border:1px solid rgba(52,211,153,.32)}
+.cmp-rh em.same{color:#93a9c6;background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.2)}
+.cmp-b{display:flex;align-items:center;gap:6px;margin:4px 0}
+.cmp-b>span{width:13px;flex:0 0 13px;font-size:10px;font-weight:800;color:#8ea6c8;text-align:center}
+.cmp-b .tr{flex:1;height:9px;border-radius:6px;background:rgba(8,18,36,.9);border:1px solid rgba(96,165,250,.12);overflow:hidden}
+.cmp-b .tr i{display:block;height:100%;border-radius:6px;transition:width .25s ease}
+.cmp-b.a .tr i{background:linear-gradient(90deg,#2f6fd0,#5aa6ff)}
+.cmp-b.b .tr i{background:linear-gradient(90deg,#1f9b78,#4fe0b4)}
+.cmp-b>b{width:46px;flex:0 0 46px;text-align:left;font-size:11.5px;font-weight:800;color:#eaf2ff;font-variant-numeric:tabular-nums}
+.cmp-b.lose{opacity:.55}
+.cmp-b.win.a .tr{box-shadow:0 0 0 1px rgba(79,157,255,.45)}
+.cmp-b.win.b .tr{box-shadow:0 0 0 1px rgba(52,211,153,.45)}
+.cmp-hint{margin:14px 14px 0;font-size:11.5px;color:#8ea6c8;text-align:center;line-height:1.9;background:rgba(9,18,34,.55);border:1px dashed rgba(96,165,250,.22);border-radius:14px;padding:16px 14px}
+.cmp-note{font-size:10px;color:#7c90ad;text-align:center;line-height:1.8;margin:10px 16px 0}
+.cmp-note b{color:#93c5fd;font-weight:700}
+.cmp-fromone{display:block;width:100%;margin-top:8px;padding:11px;border-radius:14px;border:1px solid rgba(96,165,250,.3);background:rgba(12,24,44,.7);color:#bfdbfe;font-family:inherit;font-size:13px;font-weight:700}
+</style>
+<script id="compare-script">
+(function(){
+var LS='cmp_v2';
+var S={a:null,b:null};
+var pickFor='a';
+
+function byName(nm){ for(var i=0;i<FOOD.length;i++){ if(FOOD[i].n===nm) return i; } return -1; }
+function fOf(s){ if(!s) return null; var i=byName(s.n); return i<0?null:FOOD[i]; }
+function save(){ try{ localStorage.setItem(LS,JSON.stringify(S)); }catch(e){} }
+function load(){
+  try{ var o=JSON.parse(localStorage.getItem(LS)||'null'); if(o){ S.a=o.a||null; S.b=o.b||null; } }catch(e){}
+  if(S.a && !fOf(S.a)) S.a=null;
+  if(S.b && !fOf(S.b)) S.b=null;
+}
+function mlw(f){ return f && f.dr ? 'مل' : 'جرام'; }
+function fmt(v,dec){ return dec ? r1(v) : String(Math.round(v)); }
+function calc(s){
+  var f=fOf(s); if(!f) return null;
+  var w=fGr(f);
+  var A=(s.m==='c') ? w*Math.max(1,Math.round(s.q||1)) : Math.max(1,Math.round(s.g||1));
+  var r=A/w;
+  return {f:f,w:w,A:A,r:r,k:f.k*r,pr:(f.pr||0)*r,c:(f.c||0)*r,fa:(f.f||0)*r};
+}
+
+/* ---------- كروت الصنفين ---------- */
+function slotHtml(k){
+  var s=S[k], c=calc(s), lbl=(k==='a'?'أ':'ب');
+  if(!c){
+    return '<div class="cmp-card empty" onclick="cmpPickFor(\''+k+'\')">'+
+      '<div class="cmp-plus">+</div><b>اختار صنف '+lbl+'</b>'+
+      '<span>دوس هنا واختار من قايمة الأكل</span></div>';
+  }
+  var f=c.f, gm=(s.m==='g'), unit=fUn(f);
+  var chips = gm ? [50,100,150,200] : [1,2,3,4];
+  var ch='';
+  for(var i=0;i<chips.length;i++){
+    var on = gm ? (Math.round(s.g||0)===chips[i]) : ((s.q||1)===chips[i]);
+    ch+='<button data-v="'+chips[i]+'" class="'+(on?'on':'')+'" onclick="cmpSetAmt(\''+k+'\','+chips[i]+')">'+chips[i]+'</button>';
+  }
+  var val = gm ? Math.round(s.g||0) : (s.q||1);
+  var eq = gm ? ('الحصة '+Math.round(c.w)+' '+mlw(f)) : ('= '+Math.round(c.A)+' '+mlw(f));
+  return '<div class="cmp-card '+k+'">'+
+    '<div class="cmp-tag">'+lbl+'</div>'+
+    '<button class="cmp-x" onclick="cmpClear(\''+k+'\')" aria-label="شيل الصنف">✕</button>'+
+    '<div class="cmp-ava">'+canInner(f.n)+'</div>'+
+    '<div class="cmp-nm">'+f.n+'</div>'+
+    '<div class="cmp-p">'+f.p+(f.e?' · <i>تقديري</i>':'')+'</div>'+
+    '<div class="cmp-modes">'+
+      '<button class="'+(gm?'':'on')+'" onclick="cmpMode(\''+k+'\',\'c\')">بالعدد</button>'+
+      '<button class="'+(gm?'on':'')+'" onclick="cmpMode(\''+k+'\',\'g\')">بالجرام</button>'+
+    '</div>'+
+    '<div class="cmp-amt">'+
+      '<button class="qb" onclick="cmpStep(\''+k+'\',-1)" aria-label="أقل">−</button>'+
+      '<input id="cmp-in-'+k+'" type="number" inputmode="numeric" min="1" value="'+val+'" oninput="cmpInput(\''+k+'\',this.value)" aria-label="الكمية">'+
+      '<button class="qb" onclick="cmpStep(\''+k+'\',1)" aria-label="أكتر">+</button>'+
+    '</div>'+
+    '<div class="cmp-unit" id="cmp-eq-'+k+'">'+eq+'</div>'+
+    '<div class="cmp-chips" id="cmp-chips-'+k+'">'+ch+'</div>'+
+    '<div class="cmp-kcal"><b id="cmp-kcal-'+k+'">'+fmt(c.k,0)+'</b><span>كالوري</span></div>'+
+  '</div>';
+}
+
+/* ---------- نتيجة المقارنة ---------- */
+function resHtml(){
+  var A=calc(S.a), B=calc(S.b);
+  if(!A||!B){
+    return '<div class="cmp-hint">اختار الصنفين وحدّد كمية كل واحد<br>والمقارنة هتظهر هنا لوحدها</div>';
+  }
+  var defs=[['سعرات حرارية','k','',0],['بروتين','pr','غ',1],['كارب','c','غ',1],['دهون','fa','غ',1]];
+  var out='';
+  for(var i=0;i<defs.length;i++){
+    var key=defs[i][1], u=defs[i][2], dec=defs[i][3];
+    var va=A[key], vb=B[key];
+    var mx=Math.max(va,vb);
+    var wa=mx>0?(va/mx*100):0, wb=mx>0?(vb/mx*100):0;
+    var cls='same', dt='زي بعض';
+    if(Math.abs(va-vb)>=0.05){
+      if(va>vb){ cls='a'; dt='أ أكتر بـ '+fmt(Math.abs(va-vb),dec)+u; }
+      else{ cls='b'; dt='ب أكتر بـ '+fmt(Math.abs(va-vb),dec)+u; }
+    }
+    out+='<div class="cmp-row">'+
+      '<div class="cmp-rh"><span>'+defs[i][0]+'</span><em class="'+cls+'">'+dt+'</em></div>'+
+      '<div class="cmp-b a'+(cls==='a'?' win':(cls==='b'?' lose':''))+'"><span>أ</span>'+
+        '<div class="tr"><i style="width:'+wa.toFixed(1)+'%"></i></div><b>'+fmt(va,dec)+'</b></div>'+
+      '<div class="cmp-b b'+(cls==='b'?' win':(cls==='a'?' lose':''))+'"><span>ب</span>'+
+        '<div class="tr"><i style="width:'+wb.toFixed(1)+'%"></i></div><b>'+fmt(vb,dec)+'</b></div>'+
+    '</div>';
+  }
+  var dk=Math.abs(A.k-B.k);
+  var verd;
+  if(dk<0.5){ verd='<b>الاتنين نفس السعرات</b>'; }
+  else if(A.k>B.k){ verd='<b>أ</b> أعلى في السعرات بـ '+fmt(dk,0)+' كالوري'; }
+  else { verd='<b>ب</b> أعلى في السعرات بـ '+fmt(dk,0)+' كالوري'; }
+  var p100=function(c){ return Math.round(c.f.k*100/c.w); };
+  var dens='';
+  if((!!A.f.dr)===(!!B.f.dr)){
+    dens='<div class="cmp-note">لكل 100 '+(A.f.dr?'مل':'جرام')+' — أ <b>'+p100(A)+'</b> كالوري · ب <b>'+p100(B)+'</b> كالوري</div>';
+  }
+  return '<div class="cmp-res">'+
+    '<div class="cmp-verdict">'+verd+'</div>'+ out +
+    '<div class="cmp-note">الكالوري والبروتين مقاسين · الكارب والدهون تقديري</div>'+
+  '</div>'+ dens;
+}
+
+/* ---------- رسم ---------- */
+function full(){
+  var a=document.getElementById('cmp-a'), b=document.getElementById('cmp-b'), o=document.getElementById('cmp-out');
+  if(!a||!b||!o) return;
+  a.innerHTML=slotHtml('a');
+  b.innerHTML=slotHtml('b');
+  o.innerHTML=resHtml();
+  save();
+}
+function soft(){
+  for(var n=0;n<2;n++){
+    var k=(n===0?'a':'b'), s=S[k], c=calc(s);
+    if(!c) continue;
+    var gm=(s.m==='g');
+    var kb=document.getElementById('cmp-kcal-'+k); if(kb) kb.textContent=fmt(c.k,0);
+    var eq=document.getElementById('cmp-eq-'+k);
+    if(eq) eq.textContent = gm ? ('الحصة '+Math.round(c.w)+' '+mlw(c.f)) : ('= '+Math.round(c.A)+' '+mlw(c.f));
+    var inp=document.getElementById('cmp-in-'+k);
+    if(inp && document.activeElement!==inp){ inp.value = gm ? Math.round(s.g||0) : (s.q||1); }
+    var ch=document.getElementById('cmp-chips-'+k);
+    if(ch){
+      var bt=ch.querySelectorAll('button');
+      for(var i=0;i<bt.length;i++){
+        var v=+bt[i].getAttribute('data-v');
+        var on = gm ? (Math.round(s.g||0)===v) : ((s.q||1)===v);
+        bt[i].className = on?'on':'';
+      }
+    }
+  }
+  var o=document.getElementById('cmp-out'); if(o) o.innerHTML=resHtml();
+  save();
+}
+
+/* ---------- أحداث ---------- */
+window.cmpPickFor=function(k){ pickFor=k; openPick(k); };
+window.cmpClear=function(k){ S[k]=null; full(); };
+window.cmpSwap=function(){ var t=S.a; S.a=S.b; S.b=t; full(); };
+window.cmpReset=function(){ S.a=null; S.b=null; full(); };
+window.cmpMode=function(k,m){
+  var s=S[k]; if(!s||s.m===m) return;
+  var f=fOf(s); if(!f) return;
+  var w=fGr(f);
+  if(m==='g'){ s.g=Math.max(1,Math.round(w*(s.q||1))); }
+  else{ s.q=Math.max(1,Math.round((s.g||w)/w)); }
+  s.m=m; full();
+};
+window.cmpStep=function(k,d){
+  var s=S[k]; if(!s) return;
+  if(s.m==='g'){ s.g=Math.max(1,(Math.round(s.g||1))+d*10); }
+  else{ s.q=Math.max(1,(s.q||1)+d); }
+  soft();
+};
+window.cmpSetAmt=function(k,v){
+  var s=S[k]; if(!s) return;
+  if(s.m==='g'){ s.g=Math.max(1,v); } else { s.q=Math.max(1,v); }
+  soft();
+};
+window.cmpInput=function(k,v){
+  var s=S[k]; if(!s) return;
+  var n=parseInt(v,10);
+  if(isNaN(n)||n<1) n=1;
+  if(n>5000) n=5000;
+  if(s.m==='g'){ s.g=n; } else { s.q=n; }
+  soft();
+};
+window.cmpFromOne=function(){
+  var i=(typeof oneI!=='undefined')?oneI:window.oneI;
+  var f=FOOD[i]; if(!f) return;
+  var m=(window.oneM==='g')?'g':'c';
+  S.a={ n:f.n, m:m, q:Math.max(1,window.oneN||1), g:Math.max(1,Math.round(window.oneG||fGr(f))) };
+  S.b=null;
+  try{ closeOne(); }catch(e){}
+  full();
+  goTab('compare');
+  setTimeout(function(){ openPick('b'); },280);
+};
+
+/* ---------- شيت اختيار الصنف ---------- */
+function openPick(k){
+  pickFor=k;
+  var sh=document.getElementById('cmp-sheet'); if(!sh) return;
+  var t=document.getElementById('cmp-sheet-t'); if(t) t.textContent='اختار صنف '+(k==='a'?'أ':'ب');
+  var q=document.getElementById('cmp-q'); if(q) q.value='';
+  renderPick('');
+  sh.classList.add('show');
+  document.body.style.overflow='hidden';
+  setTimeout(function(){ var g=document.getElementById('cmp-list'); if(g) g.scrollTop=0; },30);
+}
+window.cmpClosePick=function(){
+  var sh=document.getElementById('cmp-sheet'); if(sh) sh.classList.remove('show');
+  document.body.style.overflow='';
+};
+window.cmpRenderPick=function(){
+  var q=document.getElementById('cmp-q');
+  renderPick(q?q.value:'');
+};
+function renderPick(q){
+  var box=document.getElementById('cmp-list'); if(!box) return;
+  var nq=fNorm(q||''), out='';
+  for(var i=0;i<FOOD.length;i++){
+    var f=FOOD[i];
+    if(nq && fNorm(f.n).indexOf(nq)<0 && fNorm(f.p).indexOf(nq)<0) continue;
+    out+='<button class="fc" onclick="cmpPick('+i+')" title="'+f.p+'">'+
+      '<span class="cir'+((CANIMG[f.n]||FOODIMG[f.n])?' hasimg':'')+'">'+canInner(f.n)+'<b>'+f.k+'</b></span>'+
+      '<span class="nm">'+f.n+'</span>'+
+      '<span class="pr">'+(f.dr? f.p : ('<b>'+(f.pr||0)+'غ</b> بروتين'))+'</span></button>';
+  }
+  box.innerHTML = out || '<div style="grid-column:1/-1;text-align:center;padding:24px 0;color:#8ea6c8;font-size:12px">مفيش نتايج، جرّب كلمة تانية.</div>';
+}
+window.cmpPick=function(i){
+  var f=FOOD[i]; if(!f) return;
+  var k=pickFor;
+  var def=(fUn(f)==='حصة')?'g':'c';
+  S[k]={ n:f.n, m:def, q:1, g:Math.max(1,Math.round(fGr(f))) };
+  window.cmpClosePick();
+  full();
+};
+
+/* ---------- التركيب في التطبيق ---------- */
+function boot(){
+  var nav=document.querySelector('nav');
+  if(nav && !nav.querySelector('button[data-tab="compare"]')){
+    var b=document.createElement('button');
+    b.setAttribute('data-tab','compare');
+    b.setAttribute('onclick',"goTab('compare')");
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.4 12.6h3.9V20H4.4zM10.05 6.4h3.9V20h-3.9zM15.7 9.7h3.9V20h-3.9z"/></svg><span>مقارنة</span>';
+    var fb=nav.querySelector('button[data-tab="food"]');
+    if(fb && fb.nextSibling) nav.insertBefore(b, fb.nextSibling); else nav.appendChild(b);
+  }
+  try{ if(typeof SCREENS!=='undefined' && SCREENS.indexOf('compare')<0) SCREENS.push('compare'); }catch(e){}
+  var wrap=document.querySelector('.wrap');
+  if(wrap && !document.getElementById('tab-compare')){
+    wrap.insertAdjacentHTML('beforeend',
+      '<section id="tab-compare" class="screen hide">'+
+        '<div class="cmp-top"><b>المقارنة</b>'+
+          '<div class="cmp-tools"><button onclick="cmpSwap()">بدّل</button><button onclick="cmpReset()">مسح</button></div>'+
+        '</div>'+
+        '<div class="cmp-sub">اختار صنفين وحدّد كمية كل واحد — الأرقام بتتحدّث لوحدها</div>'+
+        '<div class="cmp-slots"><div id="cmp-a"></div><div id="cmp-b"></div></div>'+
+        '<div id="cmp-out"></div>'+
+      '</section>');
+  }
+  if(!document.getElementById('cmp-sheet')){
+    document.body.insertAdjacentHTML('beforeend',
+      '<div class="sheet" id="cmp-sheet"><div class="sheetin">'+
+        '<div class="sheethd"><b id="cmp-sheet-t">اختار صنف</b>'+
+          '<button class="sheetx" onclick="cmpClosePick()" aria-label="قفل">✕</button></div>'+
+        '<input id="cmp-q" placeholder="دوّر: فراخ، بيض، رز..." autocomplete="off" oninput="cmpRenderPick()">'+
+        '<div class="fgrid" id="cmp-list"></div>'+
+      '</div></div>');
+    var sh=document.getElementById('cmp-sheet');
+    if(sh) sh.onclick=function(e){ if(e.target===sh) window.cmpClosePick(); };
+  }
+  var oadd=document.querySelector('#one-sheet .oadd');
+  if(oadd && !document.querySelector('.cmp-fromone')){
+    var btn=document.createElement('button');
+    btn.className='cmp-fromone';
+    btn.textContent='قارن مع صنف تاني';
+    btn.onclick=function(){ window.cmpFromOne(); };
+    oadd.parentNode.insertBefore(btn, oadd.nextSibling);
+  }
+  load();
+  full();
+}
+if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
+})();
+</script>
+
 </body>
 </html>
