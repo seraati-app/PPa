@@ -5,6 +5,105 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>سعراتي</title>
 <link rel="manifest" href="manifest.json">
+<script id="store-ns">
+/* ===== مساحة تخزين الحساب =====
+   بتتحدد قبل أي قراءة للبيانات. قبل كده كانت بتتحدد بعد ما الصفحة تحمّل،
+   فالوجبات كانت بتتحفظ في مساحة وبتتقري من مساحة تانية بعد الريفريش. */
+(function(){
+  var rawGet = localStorage.getItem.bind(localStorage);
+  var rawSet = localStorage.setItem.bind(localStorage);
+  var rawRem = localStorage.removeItem.bind(localStorage);
+  var cur = 'g:';
+
+  function pre(k){ k = String(k); return (k.indexOf('sb-') === 0) ? k : cur + k; }
+  function install(){
+    try{
+      var shim = {
+        getItem: function(k){ return rawGet(pre(k)); },
+        setItem: function(k,v){ return rawSet(pre(k), v); },
+        removeItem: function(k){ return rawRem(pre(k)); }
+      };
+      for(var name in shim){
+        try{ Object.defineProperty(localStorage, name, {value: shim[name], writable:true, configurable:true, enumerable:false}); }
+        catch(e){ localStorage[name] = shim[name]; }
+      }
+      rawSet('__probe__','1');
+      var ok = (rawGet('__probe__') === '1');
+      rawRem('__probe__');
+      if(!ok){ localStorage.getItem = rawGet; localStorage.setItem = rawSet; localStorage.removeItem = rawRem; return false; }
+      return true;
+    }catch(e){ return false; }
+  }
+  function fromToken(){
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var k = localStorage.key(i);
+        if(!k || k.indexOf('sb-') !== 0 || k.indexOf('-auth-token') < 0) continue;
+        var o = JSON.parse(rawGet(k) || 'null');
+        var uid = (o && o.user && o.user.id) || (o && o.currentSession && o.currentSession.user && o.currentSession.user.id);
+        if(uid) return uid;
+      }
+    }catch(e){}
+    return '';
+  }
+  function detect(){
+    var last = '';
+    try{ last = rawGet('__last_uid') || ''; }catch(e){}
+    var uid = last || fromToken();
+    return uid ? ('u:' + uid + ':') : 'g:';
+  }
+  function bare(k){ k = String(k); if(cur && k.indexOf(cur) === 0) return k.slice(cur.length); return k; }
+  /* أول مرة الحساب يفتح على التليفون: بيانات الزائر تتنقل للحساب */
+  function moveGuest(uid){
+    try{
+      var target = 'u:' + uid + ':', i, k, keys = [];
+      for(i=0;i<localStorage.length;i++){ k = localStorage.key(i); if(k && k.indexOf(target) === 0) return; }
+      for(i=0;i<localStorage.length;i++){ k = localStorage.key(i); if(k && k.indexOf('g:') === 0) keys.push(k); }
+      for(i=0;i<keys.length;i++){ var v = rawGet(keys[i]); if(v !== null) rawSet(target + keys[i].slice(2), v); }
+    }catch(e){}
+  }
+  /* بيانات اتسجلت قبل ما يبقى في مساحات: تتنقل مرة واحدة للمساحة الحالية */
+  function rescueOld(){
+    try{
+      if(rawGet('__old_moved')) return;
+      var i, k, keys = [];
+      for(i=0;i<localStorage.length;i++){
+        k = localStorage.key(i);
+        if(!k || k.indexOf('__') === 0 || k.indexOf('sb-') === 0 || k.indexOf('g:') === 0 || k.indexOf('u:') === 0) continue;
+        keys.push(k);
+      }
+      for(i=0;i<keys.length;i++){
+        if(rawGet(cur + keys[i]) !== null) continue;
+        var v = rawGet(keys[i]);
+        if(v !== null) rawSet(cur + keys[i], v);
+      }
+      rawSet('__old_moved','1');
+    }catch(e){}
+  }
+
+  cur = detect();
+  install();
+  if(cur.indexOf('u:') === 0) moveGuest(cur.slice(2, -1));
+  rescueOld();
+
+  window.__storeNS = {
+    get: function(){ return cur; },
+    bare: bare,
+    rawGet: rawGet, rawSet: rawSet, rawRem: rawRem,
+    onChange: null,
+    set: function(uid){
+      var next = uid ? ('u:' + uid + ':') : 'g:';
+      if(next === cur) return cur;
+      var prev = cur;
+      cur = next;
+      install();
+      if(prev === 'g:' && uid) moveGuest(uid);
+      if(typeof window.__storeNS.onChange === 'function'){ try{ window.__storeNS.onChange(cur); }catch(e){} }
+      return cur;
+    }
+  };
+})();
+</script>
 <meta name="theme-color" content="#0b1220">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -531,6 +630,30 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
   .ex-list{gap:5px}
 }
 
+  /* ===== كروت الوزن والمية في الرئيسية ===== */
+  .hw{margin:0 10px 12px;padding:13px 14px;border-radius:22px;background:linear-gradient(165deg,rgba(19,35,60,.92),rgba(9,18,34,.92));border:1px solid rgba(96,165,250,.15);box-shadow:0 14px 28px rgba(2,8,24,.42),inset 0 1px 0 rgba(255,255,255,.05)}
+  .hw-head{display:flex;align-items:center;gap:8px;font-size:13px;color:#cfe0f8}
+  .hw-head b{font-size:13.5px;color:#eaf2ff;font-weight:700}
+  .hw-ic{font-size:15px;line-height:1}
+  .hw-side{margin-inline-start:auto;font-size:11.5px;color:var(--muted);background:none;border:0;font-family:inherit;padding:0}
+  .hw-link{color:#8ec5ff;font-weight:600}
+  .hw-main{display:flex;align-items:baseline;gap:6px;margin-top:7px}
+  .hw-main b{font-size:27px;line-height:1;color:#7dd3fc}
+  .hw-main i{font-style:normal;font-size:12px;color:var(--muted)}
+  .hw-main span{margin-inline-start:auto;font-size:11.5px;color:var(--muted);text-align:left}
+  .hw-track{height:7px;border-radius:999px;background:rgba(125,211,252,.16);margin-top:10px;overflow:hidden}
+  .hw-track i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#60a5fa);transition:width .3s ease}
+  .hw-track i.over{background:linear-gradient(90deg,#f59e0b,#f97316)}
+  .hw .wbtns{margin-top:11px}
+  .hw .wbtns button{font-size:12.5px;padding:10px 4px}
+  .hw .goalsbtn{margin-top:11px}
+  .hw-chart{margin-top:10px}
+  .hw-chart svg{display:block;width:100%;height:auto}
+  .hw-delta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px;font-size:11.5px;color:#b9c8e4;line-height:1.6}
+  .hw-delta b{font-weight:700}
+  .hw-delta b.up{color:#fb923c}
+  .hw-delta b.down{color:#60a5fa}
+  .hw-delta b.same{color:#93a4c4}
 </style>
 
 <style>
@@ -698,6 +821,38 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
       </div>
     </div>
 
+    <div class="hw hw-water" id="hw-water">
+      <div class="hw-head">
+        <span class="hw-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="#60a5fa" d="M12 2.2c-4.6 3.9-7 7.2-7 10.1 0 4.2 3.3 7 7 7s7-2.8 7-7c0-2.9-2.4-6.2-7-10.1Z"/></svg></span>
+        <b>المية النهارده</b>
+        <span class="hw-side" id="hw-water-side">من 3 لتر</span>
+      </div>
+      <div class="hw-main">
+        <b id="hw-water-num">0</b><i>لتر</i>
+        <span id="hw-water-ml">0 مل من 3000 مل</span>
+      </div>
+      <div class="hw-track"><i id="hw-water-bar"></i></div>
+      <div class="wbtns">
+        <button onclick="fWater(0.25)">+ كوباية 250 مل</button>
+        <button onclick="fWater(0.5)">+ نص لتر</button>
+      </div>
+    </div>
+
+    <div class="hw hw-weight" id="hw-weight">
+      <div class="hw-head">
+        <span class="hw-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><rect x="3.4" y="4.2" width="17.2" height="15.6" rx="4.2" fill="#93c5fd"/><path d="M7.8 13.6a4.2 4.2 0 0 1 8.4 0" fill="none" stroke="#0b1220" stroke-width="1.8" stroke-linecap="round"/><path d="M12 13.6 14.6 10.4" stroke="#0b1220" stroke-width="2.1" stroke-linecap="round"/></svg></span>
+        <b>وزنك</b>
+        <button class="hw-side hw-link" onclick="goTab('weight')">السجل ›</button>
+      </div>
+      <div class="hw-main">
+        <b id="hw-w-num">—</b><i>كجم</i>
+        <span id="hw-w-last">لسه مسجلتش وزنك</span>
+      </div>
+      <div class="hw-delta" id="hw-w-delta"></div>
+      <div class="hw-chart" id="hw-w-chart"></div>
+      <button class="goalsbtn" onclick="openWeight()">سجّل وزنك النهارده</button>
+    </div>
+
     <div class="tasks-head">
       <div class="th-row">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9.4" fill="#2f7bff"/><path d="m7.6 12.2 3 3 5.8-5.9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -811,6 +966,34 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
   </section>
 
   <!-- ================= الإعدادات ================= -->
+  <!-- ================= الوزن ================= -->
+  <section id="tab-weight" class="screen hide">
+    <div class="set-head">
+      <button onclick="goTab('home')" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <b>وزنك</b>
+    </div>
+    <div class="set-sub">سجّل وزنك كل يوم أو كل أسبوع، وشوف الفرق من آخر قياس ومن أول قياس</div>
+    <div class="scr-pad">
+      <div class="card">
+        <div id="w-head"></div>
+        <div class="wchart" id="w-chart"></div>
+        <div class="wrange" id="w-range"></div>
+        <div class="row" style="margin-top:12px">
+          <div><label>سجّل وزن النهارده (كجم)</label><input id="w-in" type="number" inputmode="decimal" step="0.1" placeholder="97"></div>
+          <div style="flex:0 0 96px;display:flex;align-items:flex-end"><button class="btn" style="margin:0;padding:13px 0" onclick="saveWeight()">سجّل</button></div>
+        </div>
+        <div class="hint" id="w-msg"></div>
+      </div>
+
+      <div class="card">
+        <h2>سجل الوزن</h2>
+        <div id="w-list"></div>
+      </div>
+    </div>
+  </section>
+
   <section id="tab-settings" class="screen hide">
     <div class="set-head">
       <button onclick="goTab('home')" aria-label="رجوع">
@@ -869,15 +1052,8 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
 
       <div class="card">
         <h2>وزنك</h2>
-        <div id="w-head"></div>
-        <div class="wchart" id="w-chart"></div>
-        <div class="wrange" id="w-range"></div>
-        <div class="row" style="margin-top:12px">
-          <div><label>سجّل وزن النهارده (كجم)</label><input id="w-in" type="number" inputmode="decimal" step="0.1" placeholder="97"></div>
-          <div style="flex:0 0 96px;display:flex;align-items:flex-end"><button class="btn" style="margin:0;padding:13px 0" onclick="saveWeight()">سجّل</button></div>
-        </div>
-        <div class="hint" id="w-msg"></div>
-        <div id="w-list"></div>
+        <div id="set-weight"></div>
+        <button class="goalsbtn" style="margin-top:12px" onclick="goTab('weight')">افتح سجل الوزن</button>
       </div>
 
       <div class="card">
@@ -1428,10 +1604,25 @@ function fWater(d){
   fRenderWater(); fRenderHist();
 }
 function fRenderWater(){
-  var v=fWaterVal(), tgt=fWaterTarget();
-  document.getElementById('fr-water-num').textContent = (Math.round(v*10)/10);
-  document.getElementById('fr-water-sub').textContent = 'من '+tgt+' لتر مية';
-  fRing('ring-water', tgt>0?v/tgt:0, v>tgt, '#60a5fa');
+  var v=fWaterVal(), tgt=fWaterTarget(), lit=(Math.round(v*10)/10);
+  var a=document.getElementById('fr-water-num');
+  if(a) a.textContent = lit;
+  var b=document.getElementById('fr-water-sub');
+  if(b) b.textContent = 'من '+tgt+' لتر مية';
+  try{ fRing('ring-water', tgt>0?v/tgt:0, v>tgt, '#60a5fa'); }catch(e){}
+  /* كارت الرئيسية */
+  var hn=document.getElementById('hw-water-num');
+  if(!hn) return;
+  hn.textContent = lit;
+  var ml=document.getElementById('hw-water-ml');
+  if(ml) ml.textContent = Math.round(v*1000)+' مل من '+Math.round(tgt*1000)+' مل';
+  var side=document.getElementById('hw-water-side');
+  if(side) side.textContent = (tgt>0 && v>=tgt) ? 'وصلت هدفك ✓' : ('فاضل '+(Math.round((tgt-v)*10)/10)+' لتر');
+  var bar=document.getElementById('hw-water-bar');
+  if(bar){
+    bar.style.width = Math.max(0, Math.min(100, tgt>0 ? (v/tgt*100) : 0))+'%';
+    bar.className = (v>tgt ? 'over' : '');
+  }
 }
 
 /* ---- الدواير ---- */
@@ -1740,8 +1931,9 @@ function wPrefill(){
     wMsg('لقيت وزنك من تبويب «حسابك» — دوس «سجّل» يتحفظ في سجل الوزن.');
   }
 }
-function wChart(rows){
-  var W=320,H=142,L=32,R=10,T=12,B=16;
+function wChart(rows,gid,HH){
+  gid=gid||'wgrad';
+  var W=320, H=HH||142, L=32, R=10, T=12, B=16;
   var ws=rows.map(function(r){ return r.w; });
   var mn=Math.min.apply(null,ws), mx=Math.max.apply(null,ws);
   if(mx-mn<2){ var mid=(mx+mn)/2; mn=mid-1; mx=mid+1; }
@@ -1767,11 +1959,11 @@ function wChart(rows){
     dots+='<circle cx="'+pts[i][0].toFixed(1)+'" cy="'+pts[i][1].toFixed(1)+'" r="'+(i===pts.length-1?4.2:3)+'" fill="'+(i===pts.length-1?'#3b82f6':'#60a5fa')+'" stroke="#0b1220" stroke-width="1.4"/>';
   }
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img">'+
-    '<defs><linearGradient id="wgrad" x1="0" y1="0" x2="0" y2="1">'+
+    '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1">'+
     '<stop offset="0%" stop-color="#3b82f6" stop-opacity=".34"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>'+
     '</linearGradient></defs>'+
     grid+
-    '<path d="'+area+'" fill="url(#wgrad)"/>'+
+    '<path d="'+area+'" fill="url(#'+gid+')"/>'+
     '<path d="'+line+'" fill="none" stroke="#3b82f6" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'+
     dots+'</svg>';
 }
@@ -1786,6 +1978,7 @@ function wRender(){
     range.textContent='';
     list.innerHTML='<div class="empty">مفيش قياسات لسه.</div>';
     wPrefill();
+    try{ wRenderSet(); wRenderHome(); }catch(e){}
     return;
   }
   chart.style.display='';
@@ -1811,11 +2004,53 @@ function wRender(){
          '<button class="x" onclick="wDel(\''+r.d+'\')">✕</button></div>';
   }
   list.innerHTML=out;
+  try{ wRenderSet(); wRenderHome(); }catch(e){}
+}
+
+/* الوزن في كارت الرئيسية وفي الإعدادات */
+function wRenderHome(){
+  var num=document.getElementById('hw-w-num'); if(!num) return;
+  var last=document.getElementById('hw-w-last'), dl=document.getElementById('hw-w-delta'),
+      ch=document.getElementById('hw-w-chart');
+  var rows=wLoad();
+  if(!rows.length){
+    num.textContent='—';
+    if(last) last.textContent='لسه مسجلتش وزنك';
+    if(dl) dl.innerHTML='<span>سجّل أول قياس، وبعد كده هتشوف الفرق هنا.</span>';
+    if(ch) ch.innerHTML='';
+    return;
+  }
+  var a=rows[rows.length-1], b=rows[0];
+  num.textContent=wFmt(a.w);
+  if(last) last.textContent='آخر قياس: '+wDate(a.d);
+  var out='';
+  if(rows.length>1){
+    var p=rows[rows.length-2];
+    out+='<span>عن آخر قياس:</span><b class="'+wCls(a.w-p.w)+'">'+wDeltaTxt(a.w-p.w)+'</b>';
+    if(rows.length>2) out+='<span>· من أول قياس:</span><b class="'+wCls(a.w-b.w)+'">'+wDeltaTxt(a.w-b.w)+'</b>';
+  } else {
+    out='<span>ده أول قياس — سجّل تاني بعد كام يوم وشوف الفرق.</span>';
+  }
+  if(dl) dl.innerHTML=out;
+  if(ch) ch.innerHTML=(rows.length>1)?wChart(rows,'hwgrad',104):'';
+}
+function wRenderSet(){
+  var el=document.getElementById('set-weight'); if(!el) return;
+  var rows=wLoad();
+  if(!rows.length){ el.innerHTML='<div class="empty">لسه مسجلتش وزنك.</div>'; return; }
+  var a=rows[rows.length-1], b=rows[0];
+  var html='<div class="wd"><span>آخر وزن:</span><b>'+wFmt(a.w)+' كجم</b><span>· '+wDate(a.d)+'</span></div>';
+  if(rows.length>1) html+='<div class="wd"><span>من أول قياس:</span><b class="'+wCls(a.w-b.w)+'">'+wDeltaTxt(a.w-b.w)+'</b></div>';
+  el.innerHTML=html;
+}
+function openWeight(){
+  goTab('weight');
+  setTimeout(function(){ var el=document.getElementById('w-in'); if(el){ try{ el.focus(); }catch(e){} } },150);
 }
 wRender();
 
 /* ================= v4 (b): الشاشات والرندر ================= */
-var SCREENS=['home','food','steps','ex','group','settings'];
+var SCREENS=['home','food','steps','ex','group','settings','weight'];
 function goTab(t){
   if(SCREENS.indexOf(t)<0) t='home';
   for(var i=0;i<SCREENS.length;i++){
@@ -1825,6 +2060,7 @@ function goTab(t){
   var btns=document.querySelectorAll('nav button');
   for(var j=0;j<btns.length;j++) btns[j].classList.toggle('on', btns[j].getAttribute('data-tab')===t);
   if(t==='ex'){ renderEx('tab'); renderPlan('tab'); }
+  if(t==='weight'){ try{ wRender(); }catch(e){} }
   if(t==='settings'){ fillSettings(); try{ wRender(); }catch(e){} try{ showAiKeyState(); }catch(e){} }
   window.scrollTo(0,0);
 }
@@ -1918,11 +2154,16 @@ function renderMeals(){
   }
   box.innerHTML=out||'<div class="card meal-empty">لسه مضفتش وجبة النهارده.<br>دوس «إضافة وجبة أخرى» تحت واختار من القايمة.</div>';
 }
+function bareKeyName(k){
+  k=String(k==null?'':k);
+  var p=(window.__storeNS && window.__storeNS.get)?window.__storeNS.get():'';
+  return (p && k.indexOf(p)===0)?k.slice(p.length):k;
+}
 function planDayNum(){
   var first=null;
   try{
     for(var i=0;i<localStorage.length;i++){
-      var k=localStorage.key(i);
+      var k=bareKeyName(localStorage.key(i));
       if(!k || k.indexOf('food_')!==0) continue;
       var d=k.slice(5);
       if(!/^\d{4}-\d{1,2}-\d{1,2}$/.test(d)) continue;
@@ -1949,8 +2190,8 @@ function fRenderToday(){
   setHtml('m-fat', tot.f.toFixed(2)+' <i>جم</i>');
   setHtml('m-pro', tot.p.toFixed(2)+' <i>جم</i>');
   renderMeals();
-  var n=planDayNum();
-  setTxt('plan-day', n?('اليوم '+n+' من الخطة'):'لسه مسجلتش أول وجبة');
+  var n=planDayNum(), hasMeals=!!(fToday && fToday.length);
+  setTxt('plan-day', n?('اليوم '+n+' من الخطة'):(hasMeals?'اليوم الأول من الخطة':'لسه مسجلتش أول وجبة'));
   setTxt('fr-cal-num', Math.round(Math.abs(left)));
   setTxt('fr-cal-sub', left>=0?('فاضل من '+target+' كالوري'):'عدّيت هدفك');
   try{ fRing('ring-cal', target>0?tot.k/target:0, tot.k>target, '#3b82f6'); }catch(e){}
@@ -1965,6 +2206,7 @@ function fRenderToday(){
   if(gb) gb.textContent='أهدافي اليومية · '+target+' كالوري';
   try{ fRenderWater(); }catch(e){}
   try{ fRenderHist(); }catch(e){}
+  try{ wRenderHome(); }catch(e){}
 }
 
 /* ---------- التمارين ---------- */
@@ -2159,6 +2401,14 @@ setTimeout(fSplashOff,4000);
 var _saved=+localStorage.getItem('targetKcal');
 if(_saved>0 && !localStorage.getItem('food_target')){ try{ localStorage.setItem('food_target', _saved); }catch(e){} }
 bootV4();
+/* لو الحساب اتغيّر والصفحة لسه مفتوحة: نعيد قراءة اليوم من مساحة الحساب الجديدة */
+try{
+  if(window.__storeNS) window.__storeNS.onChange=function(){
+    try{ setDay(dayKey); renderWeek(); fRenderToday(); }catch(e){}
+    try{ wRender(); }catch(e){}
+    try{ fRenderWater(); }catch(e){}
+  };
+}catch(e){}
 
 </script>
 <script>
@@ -2459,39 +2709,19 @@ var SUPABASE_ANON_KEY = "sb_publishable_zGNIxkCOo290rxqW3OwE6Q_HFanEYvQ";
   function authReady(){ return !!(SUPABASE_URL && SUPABASE_ANON_KEY); }
 
   /* ---------- فصل بيانات كل حساب على التليفون ---------- */
-  var nsOK = false, NS = '';
-  function installNS(){
-    if(nsOK) return true;
-    try{
-      var probe = '__ns_probe__';
-      var origGet = localStorage.getItem, origSet = localStorage.setItem, origRem = localStorage.removeItem;
-      localStorage.getItem = function(k){ return origGet.call(localStorage, k.indexOf('sb-')===0 ? k : NS + k); };
-      localStorage.setItem = function(k,v){ return origSet.call(localStorage, k.indexOf('sb-')===0 ? k : NS + k, v); };
-      localStorage.removeItem = function(k){ return origRem.call(localStorage, k.indexOf('sb-')===0 ? k : NS + k); };
-      localStorage.setItem(probe,'1');
-      nsOK = (localStorage.getItem(probe) === '1');
-      localStorage.removeItem(probe);
-      if(!nsOK){ localStorage.getItem = origGet; localStorage.setItem = origSet; localStorage.removeItem = origRem; }
-    }catch(e){ nsOK = false; }
-    return nsOK;
-  }
+  /* مساحة التخزين بتتظبط من أول الصفحة في سكربت store-ns فوق،
+     وهنا بس بنطلب منها تبدّل مساحة الحساب. */
+  var NS = '';
   function setNS(uid){
-    var next = uid ? ('u:' + uid + ':') : 'g:';
-    if(next === NS) return;
-    var prev = NS;
-    NS = next;
-    installNS();
-    if(prev === '' && uid) migrateGuest(uid);
-  }
-  function migrateGuest(uid){
+    NS = uid ? ('u:' + uid + ':') : 'g:';
     try{
-      var target = 'u:' + uid + ':', keys = [], i;
-      for(i=0;i<localStorage.length;i++){ var k = localStorage.key(i); if(k && k.indexOf(target)===0) return; }
-      for(i=0;i<localStorage.length;i++){ var kk = localStorage.key(i); if(kk && kk.indexOf('u:')!==0 && kk.indexOf('g:')!==0 && kk.indexOf('sb-')!==0) keys.push(kk); }
-      for(i=0;i<keys.length;i++){ var v = localStorage.getItem(keys[i]); if(v!==null) localStorage.setItem(keys[i], v); }
+      if(window.__storeNS){
+        if(uid) window.__storeNS.rawSet('__last_uid', uid);
+        else window.__storeNS.rawRem('__last_uid');
+        window.__storeNS.set(uid);
+      }
     }catch(e){}
   }
-
   /* ---------- واجهة ---------- */
   var ERR = {
     'invalid_credentials':'الإيميل أو كلمة السر غلط.',
