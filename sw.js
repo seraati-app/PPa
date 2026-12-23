@@ -1,5 +1,5 @@
-const CACHE = 'sr3ty-v8';
-const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+const CACHE = 'sr3ty-v9';
+const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'bg-app.webp'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
