@@ -1092,11 +1092,13 @@ nav button.on::after{content:"";position:absolute;bottom:-4px;left:50%;transform
       </div>
 
       <div class="card">
-        <h2>مفتاح جوجل (للـ AI)</h2>
-        <label>الصق المفتاح هنا مرة واحدة — بيتحفظ على تليفونك بس</label>
+        <h2>مفتاح جوجل (اختياري)</h2>
+        <div class="hint">تحليل الأكل بالكاميرا شغال من غير مفتاح. لو حصل إن التحليل المجاني وقف، حط مفتاحك هنا وبيتحفظ على تليفونك بس.</div>
+        <label>الصق المفتاح هنا مرة واحدة</label>
         <input id="ai-key" placeholder="AIza..." autocomplete="off">
         <button class="btn" onclick="saveAiKey()">حفظ المفتاح</button>
         <div class="hint" id="ai-key-state"></div>
+        <div class="hint" style="margin-top:10px;opacity:.85">صور الأكل اللي بتصوّرها بتتبعت لجوجل (Gemini) عشان تتحلل وتتحدد سعراتها، وفي النسخة المجانية جوجل ممكن تستخدمها لتحسين خدماتها.</div>
       </div>
     </div>
   </section>
@@ -1770,18 +1772,17 @@ async function quickAdd(){
     return;
   }
 
-  if(!aiKey()){
-    qSay('مش لاقي «'+name+'» في اللستة. عشان أحسب أي أكل بالـ AI، حط مفتاح جوجل من تبويب <b>حسابك</b> (زرار 🔑 فوق)، أو اضغط <b>يدوي</b> واكتب السعرات بنفسك.', true);
-    return;
-  }
-
   qBusy=true;
   var btn=document.getElementById('q-send'); if(btn) btn.disabled=true;
   qSay('بحسب «'+name+'»...');
   try{
     var d=await quickAi(name, qty);
     if(!d || !d.kcal){
-      qSay('مش عارف أحسب «'+name+'». جرّب تكتبه بوصف أوضح، أو اضغط <b>يدوي</b>.', true);
+      if(window.__aiErr==='quota'||window.__aiErr==='nokey'||window.__aiErr==='net'){
+        qSay(aiErrMsg(window.__aiErr), true);
+      } else {
+        qSay('مش عارف أحسب «'+name+'». جرّب تكتبه بوصف أوضح، أو اضغط <b>يدوي</b>.', true);
+      }
     } else {
       var nm=d.name||name;
       fToday.push({n:nm, k:Math.round(d.kcal), pr:Math.round(d.protein||0), q:qty});
@@ -1798,28 +1799,10 @@ async function quickAdd(){
 async function quickAi(name, qty){
   var prompt='المستخدم كتب إنه أكل: "'+name+'". احسب سعرات حصة واحدة معقولة (مش الكمية كلها). '+
     'ارجع JSON فقط بالشكل: {"name":"اسم مختصر بالعربي","kcal":رقم,"protein":رقم}';
-  var models=['gemini-2.5-flash','gemini-2.0-flash','gemini-flash-latest'];
-  var res=null;
-  for(var mi=0; mi<models.length; mi++){
-    try{
-      res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+models[mi]+':generateContent?key='+encodeURIComponent(aiKey()),{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({
-          contents:[{parts:[{text:prompt}]}],
-          generationConfig:{responseMimeType:'application/json',temperature:0.2}
-        })
-      });
-    }catch(e){ res=null; break; }
-    if(res.ok) break;
-    if(res.status!==404 && res.status!==400) break;
-  }
-  if(!res || !res.ok) return null;
-  var j=await res.json();
-  var parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
-  var txt=parts.length? (parts[0].text||'') : '';
-  var m=txt.match(/\{[\s\S]*\}/);
-  var d=JSON.parse(m?m[0]:txt);
+  var r=await aiCall({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json',temperature:0.2}});
+  if(!r.text){ window.__aiErr=r.err||'bad'; return null; }
+  var m=r.text.match(/\{[\s\S]*\}/);
+  var d=JSON.parse(m?m[0]:r.text);
   return {name:d.name||name, kcal:+d.kcal||0, protein:+d.protein||0};
 }
 
@@ -2734,7 +2717,54 @@ try{
 </script>
 <script>
 /* ---- كاميرا + AI ---- */
+var AI_PROXY='https://seraati-ai.alshatmhmd609.workers.dev/';
 function aiKey(){ return localStorage.getItem('gemini_key') || ''; }
+function aiClientId(){
+  var k='ai_cid', v='';
+  try{ v=localStorage.getItem(k)||''; }catch(e){}
+  if(!v){ v='c'+Math.random().toString(36).slice(2)+Date.now().toString(36); try{ localStorage.setItem(k,v); }catch(e){} }
+  return v;
+}
+function aiPartsText(j){
+  var parts=(j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+  var t='';
+  for(var i=0;i<parts.length;i++){ var p=parts[i]; if(!p||p.thought) continue; if(typeof p.text==='string'&&p.text.replace(/\s/g,'')) t=p.text; }
+  return t;
+}
+async function aiCall(payload){
+  var ownKey=aiKey();
+  if(AI_PROXY){
+    try{
+      var r=await fetch(AI_PROXY,{method:'POST',headers:{'Content-Type':'application/json','X-Client-Id':aiClientId()},body:JSON.stringify(payload)});
+      if(r.ok){ var j=await r.json(); if(j&&j.text) return {text:j.text}; }
+      else if(r.status===429 && !ownKey) return {err:'quota'};
+    }catch(e){}
+  }
+  if(!ownKey) return {err:'nokey'};
+  var models=['gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3.8-flash'];
+  for(var mi=0; mi<models.length; mi++){
+    var res=null;
+    try{
+      res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+models[mi]+':generateContent?key='+encodeURIComponent(ownKey),{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload)
+      });
+    }catch(e){ return {err:'net'}; }
+    if(res.ok){
+      var jj=await res.json();
+      var tx=aiPartsText(jj);
+      if(tx) return {text:tx};
+    } else if(res.status===429){ return {err:'quota'}; }
+    if(res.status!==404 && res.status!==400) return {err:'bad'};
+  }
+  return {err:'bad'};
+}
+function aiErrMsg(err){
+  if(err==='quota') return 'الحصة اليومية للتحليل المجاني خلصت. جرّب تاني بكرة، أو حط مفتاح جوجل بتاعك من تبويب «الإعدادات».';
+  if(err==='nokey') return 'التحليل مش شغال دلوقتي. جرّب تاني بعد شوية، أو حط مفتاح جوجل من تبويب «الإعدادات».';
+  return 'مش عارف أوصل للسيرفر. اتأكد من النت وجرّب تاني.';
+}
 function saveAiKey(){
   var el=document.getElementById('ai-key');
   var v=(el.value||'').trim();
@@ -2745,7 +2775,7 @@ function saveAiKey(){
 }
 function showAiKeyState(){
   var el=document.getElementById('ai-key-state'); if(!el) return;
-  el.textContent = aiKey() ? 'المفتاح متسجل ✅' : 'مفيش مفتاح — الباركود بس اللي هيشتغل دلوقتي.';
+  el.textContent = aiKey() ? 'المفتاح متسجل ✅' : 'مفيش مفتاح شخصي — التحليل شغال بالمفتاح المجاني بتاع التطبيق.';
 }
 function pickPhoto(){ var i=document.getElementById('photo-in'); if(i) i.click(); }
 function aiOut(html){ var o=document.getElementById('ai-out'); if(o) o.innerHTML=html; }
@@ -2781,7 +2811,6 @@ async function analysePhoto(dataUrl, canvas){
       }
     }
   }catch(e){}
-  if(!aiKey()){ noKeyMsg(); return; }
   aiLookup(dataUrl);
 }
 
@@ -2803,36 +2832,14 @@ async function barcodeLookup(code){
 async function aiLookup(dataUrl){
   var b64=dataUrl.split(',')[1];
   var prompt='حلل صورة الأكل دي. ارجع JSON فقط بالشكل: {"name":"اسم مختصر بالعربي","kcal":رقم,"protein":رقم,"note":"سطر قصير"} واحسب الكمية الظاهرة في الصورة.';
-  var models=['gemini-2.5-flash','gemini-2.0-flash','gemini-flash-latest'];
-  var res=null, lastStatus=0;
-  for(var mi=0; mi<models.length; mi++){
-    try{
-      res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+models[mi]+':generateContent?key='+encodeURIComponent(aiKey()),{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({
-          contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],
-          generationConfig:{responseMimeType:'application/json',temperature:0.2}
-        })
-      });
-    }catch(e){ res=null; break; }
-    if(res.ok) break;
-    lastStatus=res.status;
-    if(res.status!==404 && res.status!==400) break;
-  }
+  var r=await aiCall({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{responseMimeType:'application/json',temperature:0.2}});
+  if(!r.text){ aiOut('<div class="hint">'+aiErrMsg(r.err)+'</div>'); return; }
   try{
-    if(!res || !res.ok){
-      aiOut('<div class="hint">المفتاح مش شغال أو حصلت مشكلة ('+(lastStatus||'؟')+'). جرب مفتاح تاني من تبويب «الإعدادات».</div>');
-      return;
-    }
-    var j=await res.json();
-    var parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
-    var txt=parts.length? (parts[0].text||'') : '';
-    var m=txt.match(/\{[\s\S]*\}/);
-    var d=JSON.parse(m?m[0]:txt);
+    var m=r.text.match(/\{[\s\S]*\}/);
+    var d=JSON.parse(m?m[0]:r.text);
     showAiResult(d.name||'أكل', Math.round(d.kcal||0), Math.round(d.protein||0), d.note||'تقديري');
   }catch(e){
-    aiOut('<div class="hint">مش عارف أوصل للسيرفر. اتأكد إن فيه نت وجرب تاني.</div>');
+    aiOut('<div class="hint">مش عارف أقرا الرد. جرّب صورة أوضح.</div>');
   }
 }
 
@@ -2849,7 +2856,7 @@ function addAiItem(){
   aiOut('<div class="hint">اتضاف لليوم ✅</div>');
 }
 function noKeyMsg(){
-  aiOut('<div class="hint">مفيش مفتاح جوجل. روّح تبويب «الإعدادات» والصق المفتاح، أو ابعتلي الصورة هنا وأنا أحسبهالك.</div>');
+  aiOut('<div class="hint">التحليل مش شغال دلوقتي. جرّب تاني، أو حط مفتاح جوجل من تبويب «الإعدادات».</div>');
 }
 document.addEventListener('DOMContentLoaded', showAiKeyState);
 </script>
